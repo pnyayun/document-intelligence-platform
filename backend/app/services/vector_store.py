@@ -23,9 +23,8 @@ class SearchHit:
 class VectorStore(Protocol):
     def upsert(self, records: Sequence[VectorRecord]) -> None: ...
 
-    def search(
-        self, vector: list[float], limit: int, document_id: str | None = None
-    ) -> list[SearchHit]: ...
+    def search(self, vector: list[float], limit: int, document_ids: Sequence[str]) -> list[SearchHit]:
+        """Nearest chunks, restricted to the given documents."""
 
     def delete_document(self, document_id: str) -> None: ...
 
@@ -33,10 +32,18 @@ class VectorStore(Protocol):
 class QdrantVectorStore:
     """Stores chunk embeddings in a Qdrant collection, one point per chunk."""
 
-    def __init__(self, url: str, collection: str, dimension: Callable[[], int]):
+    def __init__(
+        self,
+        collection: str,
+        dimension: Callable[[], int],
+        url: str | None = None,
+        path: str | None = None,
+    ):
         from qdrant_client import QdrantClient
 
-        self._client = QdrantClient(url=url)
+        # `path` runs Qdrant embedded in this process, storing data in a local
+        # folder, so the app can run without a Qdrant server.
+        self._client = QdrantClient(path=path) if path else QdrantClient(url=url)
         self._collection = collection
         self._dimension = dimension
         self._collection_ready = False
@@ -61,15 +68,11 @@ class QdrantVectorStore:
         self._collection_ready = True
 
     @staticmethod
-    def _document_filter(document_id: str):
+    def _documents_filter(document_ids: Sequence[str]):
         from qdrant_client import models
 
         return models.Filter(
-            must=[
-                models.FieldCondition(
-                    key="document_id", match=models.MatchValue(value=document_id)
-                )
-            ]
+            must=[models.FieldCondition(key="document_id", match=models.MatchAny(any=list(document_ids)))]
         )
 
     def _call(self, operation: Callable):
@@ -92,10 +95,10 @@ class QdrantVectorStore:
         points = [models.PointStruct(id=r.id, vector=r.vector, payload=r.payload) for r in records]
         self._call(lambda: self._client.upsert(collection_name=self._collection, points=points))
 
-    def search(
-        self, vector: list[float], limit: int, document_id: str | None = None
-    ) -> list[SearchHit]:
-        query_filter = self._document_filter(document_id) if document_id else None
+    def search(self, vector: list[float], limit: int, document_ids: Sequence[str]) -> list[SearchHit]:
+        if not document_ids:
+            return []
+        query_filter = self._documents_filter(document_ids)
         response = self._call(
             lambda: self._client.query_points(
                 collection_name=self._collection,
@@ -110,7 +113,7 @@ class QdrantVectorStore:
     def delete_document(self, document_id: str) -> None:
         from qdrant_client import models
 
-        selector = models.FilterSelector(filter=self._document_filter(document_id))
+        selector = models.FilterSelector(filter=self._documents_filter([document_id]))
         self._call(
             lambda: self._client.delete(
                 collection_name=self._collection, points_selector=selector

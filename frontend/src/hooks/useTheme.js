@@ -1,19 +1,27 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 const STORAGE_KEY = 'theme'
+const root = document.documentElement
 
-// index.html applies the saved theme before first paint; this hook reads it back.
+// index.html applies the saved theme before first paint. The <html> class is the single
+// source of truth, so every component using this hook stays in step.
+function subscribe(onChange) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(root, { attributes: true, attributeFilter: ['class'] })
+  return () => observer.disconnect()
+}
+
+const isDark = () => root.classList.contains('dark')
+
 export function useTheme() {
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const dark = useSyncExternalStore(subscribe, isDark)
 
-  const toggle = useCallback(() => {
-    setDark((current) => {
-      const next = !current
-      document.documentElement.classList.toggle('dark', next)
-      localStorage.setItem(STORAGE_KEY, next ? 'dark' : 'light')
-      return next
-    })
+  const setTheme = useCallback((next) => {
+    root.classList.toggle('dark', next === 'dark')
+    localStorage.setItem(STORAGE_KEY, next)
   }, [])
 
-  return { dark, toggle }
+  const toggle = useCallback(() => setTheme(isDark() ? 'light' : 'dark'), [setTheme])
+
+  return { dark, toggle, setTheme }
 }

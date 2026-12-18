@@ -20,3 +20,6 @@ Thumbs.db
 
 # Legacy upload folder (files are no longer kept after indexing)
 uploads/
+
+# Embedded Qdrant data (QDRANT_PATH)
+.qdrant-local/

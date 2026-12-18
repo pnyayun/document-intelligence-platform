@@ -7,7 +7,7 @@ import { fileExtension } from '../lib/format'
  * Validates and uploads files one at a time, tracking each file's progress.
  * `onUploaded` receives the created document.
  */
-export function useUploadQueue({ supportedExtensions, maxUploadMb, onUploaded }) {
+export function useUploadQueue({ supportedExtensions, maxUploadMb, collectionId, onUploaded }) {
   const [items, setItems] = useState([])
   const chain = useRef(Promise.resolve())
 
@@ -44,7 +44,7 @@ export function useUploadQueue({ supportedExtensions, maxUploadMb, onUploaded })
         chain.current = chain.current.then(async () => {
           update(id, { status: 'uploading' })
           try {
-            const document = await uploadDocument(file, (progress) => update(id, { progress }))
+            const document = await uploadDocument(file, { collectionId, onProgress: (progress) => update(id, { progress }) })
             update(id, { status: 'done', progress: 1 })
             onUploaded(document)
           } catch (error) {
@@ -53,7 +53,7 @@ export function useUploadQueue({ supportedExtensions, maxUploadMb, onUploaded })
         })
       }
     },
-    [validate, update, onUploaded],
+    [validate, update, collectionId, onUploaded],
   )
 
   const clearFinished = useCallback(

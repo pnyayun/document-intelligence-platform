@@ -31,8 +31,18 @@ class SentenceTransformerEmbedder:
                     from sentence_transformers import SentenceTransformer
 
                     logger.info("Loading embedding model %s", self._model_name)
-                    self._model = SentenceTransformer(self._model_name)
+                    try:
+                        # Use the cached copy without asking the Hub for updates: that check
+                        # adds a slow network round trip to every start.
+                        self._model = SentenceTransformer(self._model_name, local_files_only=True)
+                    except OSError:
+                        logger.info("Embedding model not cached yet; downloading it")
+                        self._model = SentenceTransformer(self._model_name)
         return self._model
+
+    def warm_up(self) -> None:
+        """Loads the model now, so the first upload or question doesn't wait for it."""
+        self._get_model()
 
     @property
     def dimension(self) -> int:

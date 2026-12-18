@@ -3,7 +3,8 @@
  * tokens: plain text, **bold** text and citations like [2] or [1, 3].
  */
 
-const INLINE = /\*\*(.+?)\*\*|\[(\d+(?:\s*,\s*\d+)*)\]/g
+// Models differ in how they mark citations: [1], [1, 3], or full-width 【1】 / 【1†L3】.
+const INLINE = /\*\*(.+?)\*\*|[[【]\s*(\d+(?:\s*,\s*\d+)*)\s*(?:†[^\]】]*)?[\]】]/g
 const BULLET = /^\s*(?:[-*•]|\d+\.)\s+/
 
 export function parseInline(text) {

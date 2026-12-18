@@ -1,5 +1,5 @@
 import logging
-from typing import Protocol, Sequence
+from typing import Iterator, Protocol, Sequence, TypedDict
 
 from ..errors import ServiceUnavailableError
 
@@ -11,8 +11,14 @@ SYSTEM_PROMPT = (
     "You answer questions using only the numbered passages provided. "
     "Cite the passages that support each statement with their number in square "
     "brackets, for example [2] or [1][3]. Do not use outside knowledge. "
+    "Earlier messages in the conversation are context for follow-up questions only. "
     f"If the passages do not contain the answer, reply exactly: {NOT_FOUND_REPLY}"
 )
+
+
+class ChatTurn(TypedDict):
+    role: str  # "user" or "assistant"
+    content: str
 
 
 def build_user_prompt(question: str, passages: Sequence[str]) -> str:
@@ -21,11 +27,14 @@ def build_user_prompt(question: str, passages: Sequence[str]) -> str:
 
 
 class AnswerGenerator(Protocol):
-    def generate(self, question: str, passages: Sequence[str]) -> str: ...
+    def stream(
+        self, question: str, passages: Sequence[str], history: Sequence[ChatTurn] = ()
+    ) -> Iterator[str]:
+        """Yields the answer in pieces as it is generated."""
 
 
 class GroqAnswerGenerator:
-    def __init__(self, api_key: str | None, model: str, max_tokens: int = 1024):
+    def __init__(self, api_key: str | None, model: str, max_tokens: int = 2048):
         self._api_key = api_key
         self._model = model
         self._max_tokens = max_tokens
@@ -40,23 +49,30 @@ class GroqAnswerGenerator:
             self._client = Groq(api_key=self._api_key)
         return self._client
 
-    def generate(self, question: str, passages: Sequence[str]) -> str:
+    def stream(
+        self, question: str, passages: Sequence[str], history: Sequence[ChatTurn] = ()
+    ) -> Iterator[str]:
         from groq import GroqError
 
-        client = self._get_client()
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            *({"role": turn["role"], "content": turn["content"]} for turn in history),
+            {"role": "user", "content": build_user_prompt(question, passages)},
+        ]
         try:
-            response = client.chat.completions.create(
+            response = self._get_client().chat.completions.create(
                 model=self._model,
                 max_tokens=self._max_tokens,
                 temperature=0.2,
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": build_user_prompt(question, passages)},
-                ],
+                messages=messages,
+                stream=True,
             )
+            for chunk in response:
+                delta = chunk.choices[0].delta.content if chunk.choices else None
+                if delta:
+                    yield delta
         except GroqError as error:
             logger.exception("Groq request failed", exc_info=error)
             raise ServiceUnavailableError(
                 "The answer service did not respond. Try again in a moment."
             ) from error
-        return (response.choices[0].message.content or "").strip()

@@ -1,6 +1,38 @@
 import axios from 'axios'
 
-export const http = axios.create({ baseURL: '/api', timeout: 60_000 })
+export const CSRF_COOKIE = 'csrf_token'
+export const CSRF_HEADER = 'X-CSRF-Token'
+
+// The session lives in an HttpOnly cookie; axios echoes the CSRF cookie on
+// same-origin requests so the server can reject cross-site form posts.
+export const http = axios.create({
+  baseURL: '/api',
+  timeout: 60_000,
+  withCredentials: true,
+  xsrfCookieName: CSRF_COOKIE,
+  xsrfHeaderName: CSRF_HEADER,
+})
+
+let onUnauthorized = () => {}
+export const setUnauthorizedHandler = (handler) => {
+  onUnauthorized = handler
+}
+
+http.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error.config?.url ?? ''
+    if (error.response?.status === 401 && !url.startsWith('/auth/')) onUnauthorized()
+    return Promise.reject(error)
+  },
+)
+
+export function readCookie(name) {
+  return document.cookie
+    .split('; ')
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1)
+}
 
 export function errorMessage(error, fallback = 'Something went wrong. Try again.') {
   const response = error?.response

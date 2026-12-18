@@ -44,13 +44,19 @@ class TokenTextChunker:
         self._encoding_name = encoding
         self._tokenizer = tokenizer
 
-    def count_tokens(self, text: str) -> int:
+    def _get_tokenizer(self) -> Tokenizer:
         if self._tokenizer is None:
             # tiktoken downloads its vocabulary on first use, so it is loaded lazily.
             import tiktoken
 
             self._tokenizer = tiktoken.get_encoding(self._encoding_name)
-        return len(self._tokenizer.encode(text))
+        return self._tokenizer
+
+    def warm_up(self) -> None:
+        self._get_tokenizer()
+
+    def count_tokens(self, text: str) -> int:
+        return len(self._get_tokenizer().encode(text))
 
     def chunk(self, segments: Sequence[Segment]) -> list[TextChunk]:
         chunks = []
