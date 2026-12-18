@@ -1,22 +1,25 @@
 # Python
 venv/
+.venv/
 __pycache__/
-*.pyc
-*.pyo
+*.py[co]
+.pytest_cache/
+
+# Secrets
 .env
 
 # Node
 node_modules/
 dist/
 
-# VS Code
+# Editors and OS
 .vscode/
-
-# OS
+.idea/
 .DS_Store
 Thumbs.db
 
-# Migrations (optional - some keep this, some don't)
-# migrations/
-
+# Legacy upload folder (files are no longer kept after indexing)
 uploads/
+
+# Embedded Qdrant data (QDRANT_PATH)
+.qdrant-local/
