@@ -1,17 +1,11 @@
-# Python
-backend/venv/
-backend/__pycache__/
-backend/*.pyc
-backend/.env
-
-# Node
-frontend/node_modules/
-frontend/dist/
-
-# Git
-.git/
-.gitignore
-
-# OS
+.git
+**/__pycache__
+**/*.pyc
+**/.env
+backend/venv
+backend/uploads
+backend/tests
+frontend/node_modules
+frontend/dist
 .DS_Store
 Thumbs.db

@@ -1,18 +1,25 @@
 FROM python:3.12-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    FLASK_APP=run.py
+
+# Override to use a closer mirror, e.g. --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ARG PIP_INDEX_URL=https://pypi.org/simple
+
 WORKDIR /app
 
-COPY backend/requirements-docker.txt .
+# The CPU build of torch is about 2 GB smaller than the default CUDA build.
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
 
-RUN pip install --no-cache-dir \
-    -i https://pypi.tuna.tsinghua.edu.cn/simple \
-    --trusted-host pypi.tuna.tsinghua.edu.cn \
-    --timeout 300 \
-    --retries 10 \
-    -r requirements-docker.txt
+COPY backend/requirements.txt .
+RUN pip install --index-url ${PIP_INDEX_URL} -r requirements.txt
 
 COPY backend/ .
+RUN useradd --create-home app && chown -R app /app
+USER app
 
 EXPOSE 5000
 
-CMD ["python", "run.py"]
+CMD ["sh", "-c", "flask db upgrade && gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 --timeout 300 run:app"]
