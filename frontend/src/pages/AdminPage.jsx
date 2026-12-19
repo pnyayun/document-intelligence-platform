@@ -135,7 +135,7 @@ export default function AdminPage() {
               </Panel>
             </div>
 
-            <section className="card overflow-x-auto p-0">
+            <section className="card relative overflow-x-auto p-0">
               <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold">Users</h2>
               <table className="w-full text-left text-[13px]">
                 <thead className="border-b border-line text-[12px] text-ink-muted">

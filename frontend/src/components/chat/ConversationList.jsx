@@ -76,7 +76,7 @@ export default function ConversationList({ conversations, onNew, onRename, onDel
           <Plus size={16} aria-hidden /> New chat
         </button>
       </div>
-      <nav aria-label="Chats" className="flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Chats" className="relative flex-1 overflow-y-auto px-3 pb-4">
         {conversations.length === 0 && <p className="px-3 py-2 text-[13px] text-ink-faint">No chats yet.</p>}
         {groupBy(conversations, (chat) => bucket(chat.updated_at)).map(([label, chats]) => (
           <section key={label} className="mt-3">

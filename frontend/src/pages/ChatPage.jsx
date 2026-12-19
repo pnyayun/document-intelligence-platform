@@ -242,7 +242,7 @@ export default function ChatPage() {
 
         <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex-1 overflow-y-auto">
+            <div className="relative flex-1 overflow-y-auto">
               <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 lg:px-8">
                 {loadError && <Notice onDismiss={() => setLoadError(null)}>{loadError}</Notice>}
                 {loading && <Spinner label="Opening chat" />}
@@ -284,7 +284,7 @@ export default function ChatPage() {
             </div>
           </div>
 
-          <aside aria-label="Sources" className="hidden w-[380px] shrink-0 overflow-y-auto border-l border-line bg-panel/60 p-4 xl:block">
+          <aside aria-label="Sources" className="relative hidden w-[380px] shrink-0 overflow-y-auto border-l border-line bg-panel/60 p-4 xl:block">
             <h2 className="px-1 text-[13px] font-semibold">Sources</h2>
             {selected?.sources?.length ? (
               <div className="mt-3">

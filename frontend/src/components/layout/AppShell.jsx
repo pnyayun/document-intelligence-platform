@@ -125,7 +125,7 @@ export default function AppShell() {
           </button>
           <Logo />
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="relative min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>

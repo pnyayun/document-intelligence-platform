@@ -129,7 +129,7 @@ export default function BarChart({ days, series, height = 220, label }) {
 
       <details className="mt-3 text-[12px] text-ink-muted">
         <summary className="cursor-pointer select-none hover:text-ink">View as table</summary>
-        <div className="mt-2 max-h-56 overflow-y-auto">
+        <div className="relative mt-2 max-h-56 overflow-y-auto">
           <table id={tableId} className="w-full text-left tabular-nums">
             <thead>
               <tr className="text-ink-faint">

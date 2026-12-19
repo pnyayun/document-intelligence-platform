@@ -46,7 +46,7 @@ function FileBadge({ filename }) {
 
 export default function DocumentTable({ documents, collections, onMove, onDelete }) {
   return (
-    <div className="card overflow-x-auto p-0">
+    <div className="card relative overflow-x-auto p-0">
       <table className="w-full text-left text-[13px]">
         <thead className="border-b border-line text-[12px] text-ink-muted">
           <tr>
